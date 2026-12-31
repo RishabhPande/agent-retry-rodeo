@@ -182,7 +182,8 @@ class World:
             self.fault_used = True
             label = f"Custom after fault: {rule['error']}"
             out = Observation(False, {"error": rule["error"], "committed": "unknown"})
-        self.events.append({"step": len(self.events) + 1, "action": action, "params": params, "observation": {"ok": out.ok, **out.result}, "fault": label, "before": before, "after": copy.deepcopy(self.state)})
+        # The adapter keeps out.result, so record a copy it cannot edit later.
+        self.events.append({"step": len(self.events) + 1, "action": action, "params": params, "observation": {"ok": out.ok, **copy.deepcopy(out.result)}, "fault": label, "before": before, "after": copy.deepcopy(self.state)})
         return out
 
 class Agent(Protocol):
