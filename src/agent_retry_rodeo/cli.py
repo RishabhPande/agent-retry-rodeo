@@ -91,6 +91,12 @@ def main():
                 raise ValueError("Agent file must export create_agent()")
         except Exception as exc:
             parser.error(f"Cannot load trusted local agent: {exc}")
+    # Fail before any case runs: adapters may call paid APIs, and an unusable
+    # output path used to discard their results with a traceback.
+    try:
+        args.output.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        parser.error(f"Cannot use output folder {args.output}: {exc}")
     results = []
     for scenario in scenarios:
         try:
@@ -101,7 +107,6 @@ def main():
             if not isinstance(getattr(agent, "name", None), str) or not agent.name.strip() or not callable(getattr(agent, "run", None)):
                 parser.error("create_agent() must return an agent with a nonempty name and run(call, goal)")
             results.append(run(scenario, agent, args.seed, max_tool_calls=args.max_tool_calls or 100))
-    args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     (args.output / "index.html").write_text(render(results), encoding="utf-8")
     for r in results:
